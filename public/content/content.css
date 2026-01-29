@@ -1,0 +1,32 @@
+/**
+ * TTags - Content Script Styles
+ * Styles injected into pages for highlights and overlays
+ */
+
+/* Highlight class */
+.ttags-highlight {
+  outline: 2px solid #0052CC !important;
+  outline-offset: 2px !important;
+}
+
+/* Prevent pointer events on overlays */
+#ttags-highlight-overlay,
+#ttags-picker-overlay {
+  pointer-events: none !important;
+}
+
+/* Info panel animations */
+#ttags-picker-info {
+  animation: ttags-slide-up 0.2s ease-out;
+}
+
+@keyframes ttags-slide-up {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}

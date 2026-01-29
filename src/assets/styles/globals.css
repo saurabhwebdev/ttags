@@ -1,0 +1,415 @@
+/**
+ * TTags - Global Styles
+ * Base styles and Tailwind imports
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =============================================================================
+   CSS Custom Properties
+   ============================================================================= */
+
+:root {
+  /* Light mode colors */
+  --color-bg-primary: #ffffff;
+  --color-bg-secondary: #f4f5f7;
+  --color-bg-tertiary: #ebecf0;
+  --color-border: #dfe1e6;
+  --color-text-primary: #172b4d;
+  --color-text-secondary: #6b778c;
+  --color-text-muted: #a5adba;
+
+  /* Accent colors */
+  --color-primary: #0052cc;
+  --color-primary-hover: #0047b3;
+  --color-success: #00875a;
+  --color-warning: #ff8b00;
+  --color-error: #de350b;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  --shadow-popup: 0 4px 24px -4px rgb(0 0 0 / 0.15);
+
+  /* Spacing */
+  --popup-width: 420px;
+  --popup-min-height: 500px;
+  --popup-max-height: 600px;
+  --header-height: 56px;
+  --tab-height: 44px;
+
+  /* Border radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 200ms ease;
+  --transition-slow: 300ms ease;
+}
+
+/* Dark mode overrides */
+.dark {
+  --color-bg-primary: #1d2125;
+  --color-bg-secondary: #22272b;
+  --color-bg-tertiary: #2c333a;
+  --color-border: #3d4751;
+  --color-text-primary: #b6c2cf;
+  --color-text-secondary: #8c9bab;
+  --color-text-muted: #5d6c7a;
+
+  --color-primary: #4c9aff;
+  --color-primary-hover: #6fb3ff;
+
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.2);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4);
+  --shadow-popup: 0 4px 24px -4px rgb(0 0 0 / 0.5);
+}
+
+/* =============================================================================
+   Base Styles
+   ============================================================================= */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-primary);
+    min-width: var(--popup-width);
+    min-height: var(--popup-min-height);
+    max-height: var(--popup-max-height);
+    overflow: hidden;
+  }
+
+  /* Remove default focus outline, add custom */
+  :focus {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-bg-secondary);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-border);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-text-muted);
+  }
+
+  /* Selection */
+  ::selection {
+    background-color: var(--color-primary);
+    color: white;
+  }
+
+  /* Code/pre styling */
+  code,
+  pre {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.8125rem;
+  }
+}
+
+/* =============================================================================
+   Component Layer
+   ============================================================================= */
+
+@layer components {
+  /* Container */
+  .ttags-container {
+    @apply flex flex-col h-full bg-neutral-50 dark:bg-dark-bg;
+  }
+
+  /* Card */
+  .ttags-card {
+    @apply bg-white dark:bg-dark-card rounded-lg border border-neutral-200 dark:border-dark-border;
+  }
+
+  /* Panel */
+  .ttags-panel {
+    @apply p-4 bg-neutral-50 dark:bg-dark-bg rounded-lg;
+  }
+
+  /* Input base */
+  .ttags-input {
+    @apply w-full px-3 py-2 text-sm bg-white dark:bg-dark-card
+           border border-neutral-300 dark:border-dark-border rounded-md
+           text-neutral-900 dark:text-dark-text
+           placeholder:text-neutral-400 dark:placeholder:text-dark-muted
+           focus:border-primary-500 focus:ring-1 focus:ring-primary-500
+           transition-colors duration-150;
+  }
+
+  /* Select base */
+  .ttags-select {
+    @apply w-full px-3 py-2 text-sm bg-white dark:bg-dark-card
+           border border-neutral-300 dark:border-dark-border rounded-md
+           text-neutral-900 dark:text-dark-text
+           focus:border-primary-500 focus:ring-1 focus:ring-primary-500
+           transition-colors duration-150;
+  }
+
+  /* Button base */
+  .ttags-btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2
+           text-sm font-medium rounded-md
+           transition-all duration-150
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .ttags-btn-primary {
+    @apply ttags-btn bg-primary-500 text-white
+           hover:bg-primary-600 active:bg-primary-700
+           focus:ring-2 focus:ring-primary-500 focus:ring-offset-2;
+  }
+
+  .ttags-btn-secondary {
+    @apply ttags-btn bg-neutral-100 dark:bg-dark-card text-neutral-700 dark:text-dark-text
+           border border-neutral-300 dark:border-dark-border
+           hover:bg-neutral-200 dark:hover:bg-dark-border active:bg-neutral-300;
+  }
+
+  .ttags-btn-ghost {
+    @apply ttags-btn text-neutral-600 dark:text-dark-text
+           hover:bg-neutral-100 dark:hover:bg-dark-card active:bg-neutral-200;
+  }
+
+  .ttags-btn-icon {
+    @apply p-2 rounded-md text-neutral-500 dark:text-dark-muted
+           hover:bg-neutral-100 dark:hover:bg-dark-card
+           hover:text-neutral-700 dark:hover:text-dark-text
+           transition-colors duration-150;
+  }
+
+  /* Label */
+  .ttags-label {
+    @apply block text-xs font-medium text-neutral-600 dark:text-dark-muted mb-1.5;
+  }
+
+  /* Badge */
+  .ttags-badge {
+    @apply inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full;
+  }
+
+  .ttags-badge-primary {
+    @apply ttags-badge bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400;
+  }
+
+  .ttags-badge-success {
+    @apply ttags-badge bg-success-100 text-success-700 dark:bg-success-900/30 dark:text-success-400;
+  }
+
+  .ttags-badge-warning {
+    @apply ttags-badge bg-warning-100 text-warning-700 dark:bg-warning-900/30 dark:text-warning-400;
+  }
+
+  .ttags-badge-error {
+    @apply ttags-badge bg-error-100 text-error-700 dark:bg-error-900/30 dark:text-error-400;
+  }
+
+  /* Code block */
+  .ttags-code-block {
+    @apply p-4 bg-neutral-900 dark:bg-neutral-950 rounded-lg overflow-auto
+           text-neutral-100 text-xs leading-relaxed;
+  }
+
+  /* Divider */
+  .ttags-divider {
+    @apply border-t border-neutral-200 dark:border-dark-border;
+  }
+
+  /* Checkbox */
+  .ttags-checkbox {
+    @apply w-4 h-4 rounded border-neutral-300 dark:border-dark-border
+           text-primary-500 focus:ring-primary-500
+           bg-white dark:bg-dark-card;
+  }
+
+  /* Empty state */
+  .ttags-empty-state {
+    @apply flex flex-col items-center justify-center py-12 text-center;
+  }
+
+  .ttags-empty-state-icon {
+    @apply w-12 h-12 mb-4 text-neutral-300 dark:text-dark-muted;
+  }
+
+  .ttags-empty-state-title {
+    @apply text-sm font-medium text-neutral-700 dark:text-dark-text;
+  }
+
+  .ttags-empty-state-description {
+    @apply text-xs text-neutral-500 dark:text-dark-muted mt-1;
+  }
+}
+
+/* =============================================================================
+   Utility Layer
+   ============================================================================= */
+
+@layer utilities {
+  /* Text utilities */
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Animation utilities */
+  .animate-in {
+    animation: fadeIn var(--transition-normal) ease-out;
+  }
+
+  .slide-up {
+    animation: slideUp var(--transition-normal) ease-out;
+  }
+
+  .slide-down {
+    animation: slideDown var(--transition-normal) ease-out;
+  }
+
+  .scale-in {
+    animation: scaleIn var(--transition-fast) ease-out;
+  }
+
+  /* Hide scrollbar but keep functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Truncate multiple lines */
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+/* =============================================================================
+   Keyframe Animations
+   ============================================================================= */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* =============================================================================
+   Print Styles
+   ============================================================================= */
+
+@media print {
+  body {
+    background: white;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

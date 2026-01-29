@@ -1,0 +1,22 @@
+TTags Extension Icons
+
+This folder should contain the following icon files:
+- icon16.png (16x16 pixels)
+- icon32.png (32x32 pixels)
+- icon48.png (48x48 pixels)
+- icon128.png (128x128 pixels)
+
+Icon Design Guidelines:
+- Use the TTags logo (TT in a rounded square)
+- Primary color: #0052CC (Tealium blue)
+- Secondary color: #6554C0 (Purple accent)
+- Background: Gradient from primary to secondary
+- Style: Modern, clean, professional
+
+To generate icons:
+1. Create a 128x128 PNG with the logo
+2. Resize to 48x48, 32x32, and 16x16
+3. Save all sizes in this folder
+4. Ensure transparent background
+
+For development, you can use placeholder icons or generate SVG-based icons.
