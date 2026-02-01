@@ -45,6 +45,7 @@ interface TaggingState {
   firedTags: FiredTag[];
   interceptedCalls: InterceptedCall[];
   isMonitoring: boolean;
+  isAutoEnrichEnabled: boolean;
 
   // Selected items for mapping
   selectedElementId: string | null;
@@ -77,6 +78,7 @@ interface TaggingState {
   clearFiredTags: () => void;
   clearInterceptedCalls: () => void;
   setMonitoring: (monitoring: boolean) => void;
+  setAutoEnrichEnabled: (enabled: boolean) => void;
 
   // Actions - Selection
   setSelectedElementId: (id: string | null) => void;
@@ -105,6 +107,7 @@ export const useTaggingStore = create<TaggingState>()(
       firedTags: [],
       interceptedCalls: [],
       isMonitoring: false,
+      isAutoEnrichEnabled: false,
       selectedElementId: null,
       selectedEventId: null,
 
@@ -257,6 +260,8 @@ export const useTaggingStore = create<TaggingState>()(
 
       setMonitoring: (monitoring) => set({ isMonitoring: monitoring }),
 
+      setAutoEnrichEnabled: (enabled) => set({ isAutoEnrichEnabled: enabled }),
+
       // Selection Actions
       setSelectedElementId: (id) => set({ selectedElementId: id }),
 
@@ -278,6 +283,7 @@ export const useTaggingStore = create<TaggingState>()(
       partialize: (state) => ({
         solutionDesign: state.solutionDesign,
         elementMappings: state.elementMappings,
+        isAutoEnrichEnabled: state.isAutoEnrichEnabled,
       }),
     }
   )

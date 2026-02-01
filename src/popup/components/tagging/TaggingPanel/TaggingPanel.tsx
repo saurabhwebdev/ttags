@@ -19,6 +19,7 @@ import {
   Clock,
   Activity,
   Sparkles,
+  BarChart3,
 } from 'lucide-react';
 import { cn } from '@shared/utils';
 import { useTaggingStore, useConfigStore, useUIStore } from '@popup/stores';
@@ -26,6 +27,7 @@ import { Button, Badge } from '@popup/components/common';
 import { sendToContentScript } from '@shared/messaging';
 import { SolutionDesignParser } from '@core/parsers/SolutionDesignParser';
 import { SDRMatrixParser } from '@core/parsers/SDRMatrixParser';
+import { ReportPanel } from '../ReportPanel';
 import type { FiredTag, SolutionEvent, SolutionVariable } from '@shared/types';
 
 const legacyParser = new SolutionDesignParser();
@@ -41,6 +43,7 @@ export const TaggingPanel: React.FC = () => {
     isInjecting,
     firedTags,
     isMonitoring,
+    isAutoEnrichEnabled,
     setSolutionDesign,
     clearSolutionDesign,
     setImporting,
@@ -50,6 +53,7 @@ export const TaggingPanel: React.FC = () => {
     addFiredTag,
     clearFiredTags,
     setMonitoring,
+    setAutoEnrichEnabled,
   } = useTaggingStore();
 
   const { config } = useConfigStore();
@@ -61,8 +65,7 @@ export const TaggingPanel: React.FC = () => {
   const [quickFireData, setQuickFireData] = useState('{\n  "page_name": "test page"\n}');
   const [isQuickFiring, setIsQuickFiring] = useState(false);
 
-  // Auto-enrich state
-  const [isAutoEnrichEnabled, setIsAutoEnrichEnabled] = useState(false);
+  // Auto-enrich toggle loading state
   const [isTogglingAutoEnrich, setIsTogglingAutoEnrich] = useState(false);
 
   // Handle file import
@@ -296,7 +299,7 @@ export const TaggingPanel: React.FC = () => {
       if (isAutoEnrichEnabled) {
         // Stop auto-enrich
         await sendToContentScript('STOP_AUTO_ENRICH', {});
-        setIsAutoEnrichEnabled(false);
+        setAutoEnrichEnabled(false);
         showSuccess('Auto-Enrich Disabled', 'Clicks will no longer be auto-tagged');
       } else {
         // Start auto-enrich with SDR
@@ -305,7 +308,7 @@ export const TaggingPanel: React.FC = () => {
         }) as { success: boolean; error?: string };
 
         if (response.success) {
-          setIsAutoEnrichEnabled(true);
+          setAutoEnrichEnabled(true);
           showSuccess('Auto-Enrich Enabled', 'Clicks will now be tagged per SDR');
         } else {
           throw new Error(response.error || 'Failed to start auto-enrich');
@@ -319,15 +322,27 @@ export const TaggingPanel: React.FC = () => {
     }
   };
 
-  // Check auto-enrich status on mount
+  // Check auto-enrich status on mount and restore if needed
   const checkAutoEnrichStatus = async () => {
     try {
       const response = await sendToContentScript('GET_AUTO_ENRICH_STATUS', {}) as {
         isEnabled: boolean;
       };
-      setIsAutoEnrichEnabled(response.isEnabled);
+      // Sync store with actual content script state
+      if (response.isEnabled !== isAutoEnrichEnabled) {
+        setAutoEnrichEnabled(response.isEnabled);
+      }
+      // If store says enabled but content script is not, restart it
+      if (isAutoEnrichEnabled && !response.isEnabled && solutionDesign) {
+        const startResponse = await sendToContentScript('START_AUTO_ENRICH', {
+          solutionDesign,
+        }) as { success: boolean };
+        if (!startResponse.success) {
+          setAutoEnrichEnabled(false);
+        }
+      }
     } catch {
-      // Ignore errors
+      // Tab might not be ready, ignore
     }
   };
 
@@ -667,6 +682,34 @@ export const TaggingPanel: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* Tagging Report Section */}
+        {isAutoEnrichEnabled && (
+          <div className="mb-4">
+            <div
+              onClick={() => toggleSection('report')}
+              className="flex items-center justify-between cursor-pointer p-2 hover:bg-neutral-100 dark:hover:bg-dark-card rounded-md"
+            >
+              <div className="flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-primary-500" />
+                <span className="text-sm font-medium text-neutral-700 dark:text-dark-text">
+                  Tagging Report
+                </span>
+              </div>
+              {expandedSections.has('report') ? (
+                <ChevronDown className="w-4 h-4 text-neutral-400" />
+              ) : (
+                <ChevronRight className="w-4 h-4 text-neutral-400" />
+              )}
+            </div>
+
+            {expandedSections.has('report') && (
+              <div className="mt-2 border border-neutral-200 dark:border-dark-border rounded-md overflow-hidden">
+                <ReportPanel />
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Empty State */}
         {!solutionDesign && !tealiumStatus?.isLoaded && (

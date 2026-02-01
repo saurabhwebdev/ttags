@@ -346,7 +346,12 @@ export type MessageType =
   // Auto-Enrich
   | 'START_AUTO_ENRICH'
   | 'STOP_AUTO_ENRICH'
-  | 'GET_AUTO_ENRICH_STATUS';
+  | 'GET_AUTO_ENRICH_STATUS'
+  // Reporting
+  | 'GET_TAGGING_REPORT'
+  | 'GET_UNTAGGED_ELEMENTS'
+  | 'GET_MATCH_RULES'
+  | 'CLEAR_TRACKING';
 
 export interface Message<T = unknown> {
   type: MessageType;
@@ -382,7 +387,7 @@ export interface HighlightElementPayload {
 // UI State Types
 // =============================================================================
 
-export type TabId = 'scan' | 'tagging' | 'variables' | 'rules' | 'export' | 'settings';
+export type TabId = 'scan' | 'tagging' | 'export' | 'settings';
 
 export interface UIState {
   activeTab: TabId;
@@ -650,3 +655,142 @@ export type ExtendedMessageType = MessageType
   | 'DETACH_LISTENERS'
   | 'GET_ELEMENT_DATA'
   | 'ELEMENT_DATA_RESPONSE';
+
+// =============================================================================
+// SDR Matching Types
+// =============================================================================
+
+/**
+ * Pattern-based matching rule for connecting elements to SDR events
+ */
+export interface SDRMatchRule {
+  id: string;
+  eventId: string;                   // Which SolutionEvent this matches to
+  eventName: string;                 // Event name for quick reference
+  priority: number;                  // Higher priority = checked first
+  conditions: SDRMatchCondition[];   // All conditions must match (AND logic)
+  isEnabled: boolean;
+}
+
+export interface SDRMatchCondition {
+  type: SDRMatchConditionType;
+  value: string;                     // Pattern or value to match
+  operator: SDRMatchOperator;
+  caseSensitive?: boolean;
+}
+
+export type SDRMatchConditionType =
+  | 'text'              // Match element text content
+  | 'href'              // Match link href
+  | 'class'             // Match CSS class
+  | 'id'                // Match element ID
+  | 'tagName'           // Match tag name (a, button, etc.)
+  | 'attribute'         // Match any attribute (use value as "attr:pattern")
+  | 'dataAttribute'     // Match data-* attributes
+  | 'ariaLabel'         // Match aria-label
+  | 'parentClass'       // Match parent element class
+  | 'region'            // Match page region (header, footer, nav, main)
+  | 'fileExtension'     // Match file extension in href
+  | 'urlPattern'        // Match URL pattern in href
+  | 'elementType';      // Match our ElementType (button, link, form, etc.)
+
+export type SDRMatchOperator =
+  | 'equals'
+  | 'contains'
+  | 'startsWith'
+  | 'endsWith'
+  | 'regex'
+  | 'exists'
+  | 'notExists';
+
+/**
+ * Result of matching an element against SDR rules
+ */
+export interface SDRMatchResult {
+  element: ScannedElement;
+  matched: boolean;
+  matchedEvent: SolutionEvent | null;
+  matchedRule: SDRMatchRule | null;
+  matchScore: number;                // Confidence score 0-100
+  variableValues: Record<string, unknown>;  // Extracted variable values
+  adobeEvents: string[];             // Adobe events to fire
+  fallbackReason?: string;           // Why fallback was used (if no match)
+}
+
+/**
+ * Tracking state for unmatched/fallback elements
+ */
+export interface UntaggedElement {
+  id: string;
+  element: ScannedElement;
+  reason: UntaggedReason;
+  suggestedEvent?: string;           // AI-suggested event based on context
+  flaggedAt: number;
+  reviewed: boolean;
+}
+
+export type UntaggedReason =
+  | 'no_sdr_match'                   // No SDR rule matched
+  | 'ambiguous_match'                // Multiple rules matched with similar scores
+  | 'low_confidence'                 // Match score too low
+  | 'missing_variables'              // Required variables couldn't be extracted
+  | 'fallback_used';                 // Generic fallback was applied
+
+/**
+ * Summary report for tagging session
+ */
+export interface TaggingReport {
+  sessionId: string;
+  startTime: number;
+  endTime?: number;
+  pageUrl: string;
+
+  // Counts
+  totalElementsScanned: number;
+  totalElementsTagged: number;
+  totalElementsUntagged: number;
+  totalFallbackTags: number;
+
+  // Detailed breakdown
+  tagsByEvent: Record<string, number>;    // event_name -> count
+  tagsByType: Record<ElementType, number>; // element type -> count
+  variablesFired: Record<string, number>; // variable_name -> count
+  adobeEventsFired: Record<string, number>; // event1, event2 -> count
+
+  // Issues
+  untaggedElements: UntaggedElement[];
+  errors: TaggingError[];
+
+  // SDR coverage
+  sdrCoverage: {
+    totalEvents: number;
+    eventsUsed: number;
+    eventCoverage: number;            // percentage
+    totalVariables: number;
+    variablesUsed: number;
+    variableCoverage: number;         // percentage
+  };
+}
+
+export interface TaggingError {
+  id: string;
+  timestamp: number;
+  elementId?: string;
+  eventName?: string;
+  errorType: 'extraction' | 'firing' | 'validation' | 'unknown';
+  message: string;
+  stack?: string;
+}
+
+/**
+ * Auto-enrich configuration with SDR matching
+ */
+export interface AutoEnrichConfig {
+  solutionDesign: SolutionDesign;
+  matchRules: SDRMatchRule[];
+  enableFallback: boolean;
+  fallbackEventName: string;
+  minMatchScore: number;              // Minimum score to consider a match (0-100)
+  trackUntagged: boolean;             // Whether to track untagged elements
+  debugMode: boolean;                 // Log detailed matching info
+}

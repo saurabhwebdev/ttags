@@ -295,6 +295,51 @@ createMessageListener({
       isEnabled: autoEnrichService.isEnabled(),
     };
   },
+
+  // ==========================================================================
+  // Reporting & Analytics
+  // ==========================================================================
+
+  GET_TAGGING_REPORT: () => {
+    try {
+      const report = autoEnrichService.getReport();
+      return { success: true, report };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get report',
+      };
+    }
+  },
+
+  GET_UNTAGGED_ELEMENTS: () => {
+    try {
+      const untagged = autoEnrichService.getUntaggedElements();
+      return { success: true, untagged };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get untagged elements',
+      };
+    }
+  },
+
+  GET_MATCH_RULES: () => {
+    try {
+      const rules = autoEnrichService.getMatchRules();
+      return { success: true, rules };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get match rules',
+      };
+    }
+  },
+
+  CLEAR_TRACKING: () => {
+    autoEnrichService.clearTracking();
+    return { success: true };
+  },
 });
 
 // Log initialization

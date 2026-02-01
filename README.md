@@ -1,131 +1,453 @@
-# TTags - Tealium iQ Tagging Chrome Extension
+# TTags - Tealium iQ Automation Tool
 
-A Chrome extension for testing and automating Tealium iQ implementations with Solution Design Reference (SDR) integration.
+A Chrome extension for automated website tagging using Tealium iQ with SDR (Solution Design Reference) matching and Adobe Analytics support.
+
+## Table of Contents
+
+- [Features](#features)
+- [Installation](#installation)
+- [Usage Guide](#usage-guide)
+- [Architecture](#architecture)
+- [Code Structure](#code-structure)
+- [SDR Matching System](#sdr-matching-system)
+- [API Reference](#api-reference)
+- [Testing](#testing)
+- [Development](#development)
+- [Troubleshooting](#troubleshooting)
+
+---
 
 ## Features
 
-- **Tealium Injection**: Inject Tealium utag.js into any page (bypasses CSP)
-- **SDR Import**: Import Solution Design Reference from Excel/CSV files
-- **Auto-Enrich**: Automatically populate data layer variables based on SDR when clicking elements
-- **Quick Fire**: Manually fire utag.link/utag.view calls with custom data
-- **Tag Monitoring**: Intercept and monitor all utag calls on the page
-- **Page Scanner**: Scan pages for trackable elements
+### Core Functionality
+- **Tealium utag.js Injection** - Inject Tealium into any website, bypassing CSP restrictions
+- **SDR Import** - Parse Excel/CSV Solution Design Reference files
+- **Auto-Enrich** - Automatically tag click events based on SDR rules
+- **SDR Matching** - Intelligent pattern-based matching of DOM elements to events
+- **Real-time Reporting** - Live stats on tags fired, match rates, and SDR coverage
+- **Tag Monitoring** - Intercept and view all utag.link/utag.view calls
+
+### Supported Event Types
+| Event Type | Detection Method |
+|------------|------------------|
+| PDF Download | File extension (.pdf, .doc, .xlsx, etc.) |
+| Exit Link | External URL detection |
+| Video Tracking | video tag, YouTube/Vimeo iframes |
+| Social Share | Social media URLs and classes |
+| Accordion Click | Accordion/FAQ class patterns |
+| Form Submit | Form element detection |
+| Navigation | Nav/header region detection |
+| CTA Click | Button/CTA class patterns |
+| Generic Click | Fallback for unmatched elements |
+
+---
 
 ## Installation
 
-1. Clone this repository
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Build the extension:
-   ```bash
-   npm run build
-   ```
-4. Load in Chrome:
-   - Go to `chrome://extensions/`
-   - Enable "Developer mode"
-   - Click "Load unpacked"
-   - Select the `dist` folder
-
-## Usage
-
-### Basic Setup
-
-1. Open the TTags extension popup
-2. Go to **Settings** tab and configure:
-   - Account Name (e.g., `indegene-sandbox`)
-   - Profile Name (e.g., `main`)
-   - Environment (dev/qa/prod)
-
-### Injecting Tealium
-
-1. Navigate to the website you want to test
-2. Click **Inject Tealium** button
-3. Wait for "Tealium Loaded" confirmation
-
-### Using Auto-Enrich
-
-1. Import your SDR Excel file (click "Import CSV/Excel" in Solution Design section)
-2. After Tealium is injected, toggle **Auto-Enrich** to "On"
-3. Click any element on the page - TTags will automatically:
-   - Detect the event type (link click, download, video, form, etc.)
-   - Extract relevant variables (link_text, link_href, page_name, etc.)
-   - Fire utag.link() with all the enriched data
-
-### SDR Variable Mapping
-
-The extension maps SDR variables to Adobe Analytics:
-
-| Variable | Adobe Mapping |
-|----------|---------------|
-| page_name | evar17/prop17 |
-| site_section1-4 | evar1-4/prop1-4 |
-| link_text | evar26/prop26 |
-| link_location | evar27/prop27 |
-| link_href | evar35 |
-| download_name | evar23/prop23 |
-| video_name | evar21/prop21 |
-| form_name | evar30/prop30 |
-| accordion_text | evar29/prop29 |
-
-### Event Types
-
-| Click Type | Event Name | Adobe Event |
-|------------|------------|-------------|
-| Generic link | generic_link_click | event3 |
-| PDF/Download | pdf_download | event1 |
-| External link | exit_link | event15 |
-| Video | video_tracking | event6-10 |
-| Form interaction | form_interaction | event18 |
-| Form submit | form_submit_attempt | event4 |
-| Accordion | accordion_click | event21 |
-| Search result | internal_search_result_clicked | event22 |
-| Social share | social_share | event19 |
-
-## Development
-
+### From Source
 ```bash
+# Clone the repository
+git clone <repo-url>
+cd ttags
+
 # Install dependencies
 npm install
 
-# Build for production
+# Build the extension
 npm run build
 
-# Watch mode (popup only)
-npm run dev
+# The extension will be in the /dist folder
 ```
 
-## Project Structure
+### Load in Chrome
+1. Open Chrome and go to `chrome://extensions`
+2. Enable "Developer mode" (top right toggle)
+3. Click "Load unpacked"
+4. Select the `/dist` folder
+
+---
+
+## Usage Guide
+
+### Step 1: Configure Tealium
+1. Open the extension popup
+2. Enter your Tealium credentials:
+   - **Account Name**: e.g., `my-company`
+   - **Profile Name**: e.g., `main`
+   - **Environment**: dev, qa, or prod
+3. Click "Inject Tealium"
+
+### Step 2: Import SDR
+1. Go to the **Tagging** tab
+2. Click "Import CSV/Excel"
+3. Select your SDR file
+4. Verify variables and events are loaded
+
+### Step 3: Enable Auto-Enrich
+1. Ensure Tealium is injected and SDR is loaded
+2. Toggle "Auto-Enrich" to ON
+3. The extension will now automatically tag clicks
+
+### Step 4: Monitor Tags
+- View real-time stats in the "Tagging Report" section
+- Expand "Tag History" to see individual tag fires
+- Check "Untagged Elements" for SDR gaps
+
+---
+
+## Architecture
+
+### Extension Structure (Manifest V3)
+
+```
++-------------------------------------------------------------+
+|                      Chrome Extension                        |
++-------------------------------------------------------------+
+|                                                              |
+|  +-----------+    +-----------+    +-----------------+       |
+|  |   Popup   |    | Background|    | Content Script  |       |
+|  |  (React)  |<-->|  (Service |<-->|  (ISOLATED)     |       |
+|  |           |    |   Worker) |    |                 |       |
+|  +-----------+    +-----------+    +--------+--------+       |
+|                                             |                |
+|                                    CustomEvent Bridge        |
+|                                             |                |
+|                                   +---------v--------+       |
+|                                   |   Page Script    |       |
+|                                   |   (MAIN world)   |       |
+|                                   |   - utag access  |       |
+|                                   +------------------+       |
+|                                                              |
++-------------------------------------------------------------+
+```
+
+### Communication Flow
+1. **Popup -> Content Script**: `chrome.runtime.sendMessage`
+2. **Content Script -> Page Script**: `CustomEvent('ttags-to-page')`
+3. **Page Script -> Content Script**: `CustomEvent('ttags-from-page')`
+
+### Why This Architecture?
+- Content scripts run in an **ISOLATED** world (no access to `window.utag`)
+- Page scripts run in **MAIN** world (can access page's JavaScript)
+- CustomEvent bridge allows safe communication between worlds
+- Service worker handles privileged Chrome APIs
+
+---
+
+## Code Structure
 
 ```
 src/
-├── background/          # Service worker (handles CSP bypass)
-├── content/             # Content scripts
-│   ├── scanner/         # Page scanner
-│   ├── picker/          # Element picker
-│   ├── overlay/         # Element highlighter
-│   └── tealium/         # Tealium service & Auto-Enrich
-├── core/
-│   ├── extractors/      # Data extraction utilities
-│   ├── generators/      # Code generators
-│   └── parsers/         # SDR parsers
-├── popup/               # React popup UI
-│   ├── components/      # UI components
-│   └── stores/          # Zustand state stores
-└── shared/              # Shared types, utils, messaging
+├── background/                    # Service Worker
+│   └── index.ts                   # Chrome API handlers, page script injection
+│
+├── content/                       # Content Scripts (ISOLATED world)
+│   ├── index.ts                   # Main message handler
+│   ├── scanner/
+│   │   └── PageScanner.ts         # DOM element scanning
+│   ├── picker/
+│   │   └── ElementPicker.ts       # Interactive element picker
+│   ├── overlay/
+│   │   └── ElementHighlighter.ts  # Visual element highlighting
+│   └── tealium/
+│       ├── TealiumService.ts      # Tealium injection & tag firing
+│       └── AutoEnrichService.ts   # Auto-tagging on clicks
+│
+├── core/                          # Business Logic
+│   ├── extractors/
+│   │   └── DataExtractor.ts       # Variable value extraction
+│   ├── generators/
+│   │   ├── DataLayerGenerator.ts
+│   │   ├── EventTrackingGenerator.ts
+│   │   ├── LoadRuleGenerator.ts
+│   │   └── VariableGenerator.ts
+│   ├── matching/
+│   │   └── SDRMatcherService.ts   # Element-to-SDR matching engine
+│   └── parsers/
+│       ├── SolutionDesignParser.ts  # CSV/Excel parser
+│       └── SDRMatrixParser.ts       # Matrix-style SDR parser
+│
+├── popup/                         # React UI
+│   ├── App.tsx                    # Main app with tabs
+│   ├── main.tsx                   # Entry point
+│   ├── components/
+│   │   ├── common/                # Shared UI components
+│   │   │   ├── Badge/
+│   │   │   ├── Button/
+│   │   │   ├── Checkbox/
+│   │   │   ├── CodeBlock/
+│   │   │   ├── Input/
+│   │   │   ├── Select/
+│   │   │   ├── Tabs/
+│   │   │   └── Toast/
+│   │   ├── layout/
+│   │   │   ├── Header/            # App header with status
+│   │   │   └── ConfigPanel/       # Tealium config form
+│   │   ├── scanner/
+│   │   │   └── ScannerPanel/      # Page scanning UI
+│   │   ├── tagging/
+│   │   │   ├── TaggingPanel/      # Main tagging controls
+│   │   │   └── ReportPanel/       # Tagging stats & report
+│   │   └── export/
+│   │       └── ExportPanel/       # Code export UI
+│   └── stores/                    # Zustand State Management
+│       ├── configStore.ts         # Tealium config (persisted)
+│       ├── scannerStore.ts        # Scan results
+│       ├── taggingStore.ts        # SDR & tagging state (persisted)
+│       └── uiStore.ts             # UI state
+│
+└── shared/                        # Shared Utilities
+    ├── types/
+    │   └── index.ts               # All TypeScript types
+    ├── messaging/
+    │   └── index.ts               # Message helpers
+    ├── constants/
+    │   └── index.ts               # App constants
+    └── utils/
+        └── index.ts               # Utility functions
 ```
 
-## Tech Stack
+---
 
-- TypeScript
-- React 18
-- Zustand (state management)
-- Tailwind CSS
-- Vite (bundler)
-- esbuild (content script bundler)
-- xlsx (Excel parsing)
+## SDR Matching System
+
+### How It Works
+
+The `SDRMatcherService` dynamically generates match rules from your SDR events:
+
+```typescript
+// Example: SDR has event "pdf_download"
+// System auto-generates rules:
+{
+  eventName: 'pdf_download',
+  conditions: [
+    { type: 'fileExtension', value: 'pdf|doc|xlsx', operator: 'regex' }
+  ],
+  priority: 100
+}
+```
+
+### Match Priority
+Higher priority rules are checked first:
+| Priority | Event Type |
+|----------|------------|
+| 100 | PDF Download |
+| 95 | Video Tracking |
+| 90 | Exit Link |
+| 85 | Social Share |
+| 80 | Form Submit |
+| 75 | Accordion Click |
+| 70 | Search |
+| 65 | CTA Click |
+| 60 | Navigation |
+| 10 | Generic Link (fallback) |
+
+### Condition Types
+| Type | Matches Against |
+|------|-----------------|
+| `text` | Element text content |
+| `href` | Link URL |
+| `class` | CSS classes |
+| `id` | Element ID |
+| `tagName` | HTML tag (a, button, etc.) |
+| `fileExtension` | File extension in href |
+| `urlPattern` | Regex against href |
+| `dataAttribute` | data-* attributes |
+| `ariaLabel` | aria-label attribute |
+| `region` | Page region (header, footer, nav) |
+| `elementType` | Our element type (link, button, form) |
+
+### Match Score
+Each match gets a score (0-100) based on:
+- Number of conditions matched
+- Weight of condition types (more specific = higher weight)
+- Rule priority
+
+If score < `minMatchScore` (default: 30), fallback is used.
+
+---
+
+## API Reference
+
+### Content Script Messages
+
+Send messages using:
+```typescript
+import { sendToContentScript } from '@shared/messaging';
+
+const response = await sendToContentScript('MESSAGE_TYPE', payload);
+```
+
+#### Available Messages
+
+| Message | Payload | Response |
+|---------|---------|----------|
+| `INJECT_TEALIUM` | `{ account, profile, environment }` | `{ success, status }` |
+| `GET_TEALIUM_STATUS` | `{}` | `{ status, existingTealium, utagData }` |
+| `FIRE_TAG` | `{ method, data, eventName }` | `{ success, tag }` |
+| `START_AUTO_ENRICH` | `{ solutionDesign }` | `{ success }` |
+| `STOP_AUTO_ENRICH` | `{}` | `{ success }` |
+| `GET_TAGGING_REPORT` | `{}` | `{ success, report }` |
+| `SCAN_PAGE` | `{ options }` | `{ results }` |
+| `START_PICKER` | `{}` | `{ status }` |
+| `STOP_PICKER` | `{}` | `{ status }` |
+| `START_MONITORING` | `{}` | `{ status }` |
+| `STOP_MONITORING` | `{}` | `{ status }` |
+
+---
+
+## Testing
+
+### Manual Testing Steps
+
+1. **Load Extension**
+   - Build: `npm run build`
+   - Load in Chrome: `chrome://extensions` -> Load unpacked
+
+2. **Test Injection**
+   - Go to any website
+   - Open extension, enter Tealium config
+   - Click "Inject Tealium"
+   - Open browser console, type `utag` - should be defined
+
+3. **Test SDR Import**
+   - Prepare SDR file (Excel/CSV) with columns:
+     - Variable Name, Description, Data Type, Sample Value, Adobe eVar, Adobe Prop
+   - Import file in Tagging tab
+   - Verify variables and events count
+
+4. **Test Auto-Enrich**
+   - Enable Auto-Enrich toggle
+   - Click elements on page
+   - Check console for "TTags: Matched and fired:" logs
+   - View Tagging Report for stats
+
+5. **Verify Tag Firing**
+   - Open Network tab, filter by "b/ss" (Adobe) or beacon URL
+   - Click elements
+   - Verify correct eVars/props in requests
+
+### Expected Console Logs
+```
+TTags: Content script loaded
+TTags: Auto-enrich started with SDR matching
+TTags: SDR has X variables and Y events
+TTags: Generated Z match rules
+TTags: Matched and fired: pdf_download Score: 90
+TTags: Variables: {page_name: "...", link_text: "...", ...}
+```
+
+---
+
+## Development
+
+### Prerequisites
+- Node.js 18+
+- npm 9+
+
+### Commands
+```bash
+npm install       # Install dependencies
+npm run dev       # Development mode (popup only)
+npm run build     # Production build
+npm run lint      # Run ESLint
+npm run format    # Format with Prettier
+```
+
+### Tech Stack
+- **React 18** - UI framework
+- **TypeScript 5.3** - Type safety
+- **Zustand 4.4** - State management
+- **Tailwind CSS** - Styling
+- **Vite 5.0** - Build tool
+- **XLSX 0.18** - Excel parsing
+
+### Adding New Event Types
+
+1. Update `SDRMatcherService.createRulesForEvent()`:
+```typescript
+// In src/core/matching/SDRMatcherService.ts
+if (eventName.includes('my_new_event')) {
+  rules.push({
+    id: generateId('rule'),
+    eventId: event.id,
+    eventName: event.name,
+    priority: 85, // Set appropriate priority
+    conditions: [
+      { type: 'class', value: 'my-pattern', operator: 'contains' }
+    ],
+    isEnabled: true,
+  });
+}
+```
+
+2. Add variable extraction in `AutoEnrichService` if needed
+
+### Adding New Variable Sources
+
+Update `DataExtractor.extractVariableValue()`:
+```typescript
+case 'myNewSource':
+  return getValueFromNewSource(config);
+```
+
+---
+
+## Troubleshooting
+
+### Extension Not Working
+- Check if content script is injected: Look for "TTags: Content script loaded" in console
+- Verify tab has completed loading before opening popup
+
+### Tealium Not Injecting
+- Check for CSP errors in console
+- Verify account/profile/environment are correct
+- Try refreshing the page and re-injecting
+
+### Auto-Enrich Not Firing
+- Ensure both SDR is loaded AND Tealium is injected
+- Check browser console for match logs
+- Verify SDR has events defined (not just variables)
+
+### Tags Not Appearing in Analytics
+- Verify Adobe Analytics tag is configured in Tealium
+- Check if variables are mapped correctly in Tealium
+- Use browser Network tab to verify beacon requests
+
+### SDR Import Failing
+- Ensure file is valid Excel (.xlsx) or CSV
+- Check column headers match expected patterns
+- Try the legacy parser if matrix parser fails
+
+---
+
+## State Persistence
+
+The extension persists the following across popup close/reopen:
+
+| State | Storage |
+|-------|---------|
+| Tealium Config | localStorage (Zustand) |
+| SDR (Solution Design) | localStorage (Zustand) |
+| Auto-Enrich Enabled | localStorage (Zustand) |
+| Theme Preference | localStorage (Zustand) |
+
+**Note**: Tag history and scan results are session-only.
+
+---
 
 ## License
 
-MIT
+MIT License - See LICENSE file for details.
+
+---
+
+## Version History
+
+### v1.0.0
+- Initial release
+- Tealium injection with CSP bypass
+- SDR Excel/CSV parsing
+- Auto-Enrich with SDR matching
+- Real-time tagging report
+- Adobe Analytics variable mapping
